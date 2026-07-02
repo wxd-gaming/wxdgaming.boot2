@@ -60,6 +60,88 @@ function setUrlParam(k, v) {
     history.replaceState({}, '', urlObj.toString());
 }
 
+class DataLoader {
+    _url;
+    _params = {};
+    _method = 'GET';
+    _contentType = 'application/json';
+    _data = null; // 用于存储加载回来的原始字符串数据
+
+    constructor(url) {
+        this._url = url;
+    }
+
+    /** 设置 URL */
+    url(value) {
+        this._url = value;
+        return this;
+    }
+
+    /** 设置请求参数 */
+    params(value) {
+        this._params = value;
+        return this;
+    }
+
+    /** 设置为 POST 请求 */
+    post() {
+        this._method = 'POST';
+        return this;
+    }
+
+    /**
+     * 执行加载逻辑
+     * 默认将结果存为字符串
+     */
+    async load() {
+        const options = {
+            method: this._method,
+            headers: {
+                'Content-Type': this._contentType
+            }
+        };
+
+        let targetUrl = this._url;
+
+        // GET 请求参数拼接
+        if (this._method === 'GET' && Object.keys(this._params).length > 0) {
+            const queryString = new URLSearchParams(this._params).toString();
+            targetUrl += (targetUrl.includes('?') ? '&' : '?') + queryString;
+        } else if (this._method === 'POST') {
+            options.body = JSON.stringify(this._params);
+        }
+
+        try {
+            const response = await fetch(targetUrl, options);
+            if (!response.ok) {
+                throw new Error(`HTTP 错误! 状态码: ${response.status}`);
+            }
+
+            // 无论服务器返回什么，默认先按文本(字符串)接收并存储
+            this._data = await response.text();
+            return this; // 返回对象自身，方便链式调用后续的解析方法
+        } catch (error) {
+            console.error(`[DataLoader] 请求失败:`, error);
+            throw error;
+        }
+    }
+
+    /** 获取原始字符串格式的数据 */
+    asText() {
+        return this._data;
+    }
+
+    /** 获取 JSON 格式化后的对象 */
+    asJson() {
+        try {
+            return JSON.parse(this._data);
+        } catch (e) {
+            console.error("[DataLoader] 解析 JSON 失败:", e);
+            return null;
+        }
+    }
+}
+
 /**
  * 加载文件
  */
@@ -79,26 +161,28 @@ class TemplateLoader {
         return new Promise((resolve, reject) => {
             // 更新加载提示
             $(current._containerSelector).html(`<div class="loading">${current._loadingText}</div>`);
-            // 使用jQuery的AJAX加载模板
-            $.ajax({
-                url: current._templateUrl,
-                type: 'GET',
-                dataType: 'html',
-                success: function (html) {
+            // 使用 fetch 加载模板
+            fetch(current._templateUrl)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.text();
+                })
+                .then(html => {
                     // 请求成功，插入模板内容
                     $(current._containerSelector).html(html);
                     if (current._successCall != null) {
                         current._successCall();
                     }
                     resolve(); // 成功时 resolve
-                },
-                error: function (xhr, status, error) {
+                })
+                .catch(error => {
                     // 请求失败，显示错误信息
-                    $(current._containerSelector).html(`<div class="loading">加载失败: ${error} (状态: ${status})</div>`);
+                    $(current._containerSelector).html(`<div class="loading">加载失败: ${error.message}</div>`);
                     console.error(`加载模板 ${current._templateUrl} 失败:`, error);
                     reject(error); // 失败时 reject
-                }
-            });
+                });
         });
     }
 
