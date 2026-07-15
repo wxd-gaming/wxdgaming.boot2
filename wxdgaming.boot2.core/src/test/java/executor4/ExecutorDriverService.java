@@ -26,10 +26,12 @@ public class ExecutorDriverService implements Executor {
         return driverMap.computeIfAbsent(driverName, q -> new ExecutorDriver(q, ExecutorDriverService.this));
     }
 
+    /** 不管上次是否执行完成，都会执行下一次 */
     public ScheduledFuture<?> scheduleAtFixedRate(Runnable command, long initialDelay, long delay, TimeUnit unit) {
         return scheduledExecutorService.scheduleAtFixedRate(command, initialDelay, delay, unit);
     }
 
+    /** 上一次执行结束，开始计时延迟执行 */
     public ScheduledFuture<?> scheduleWithFixedDelay(Runnable command, long initialDelay, long delay, TimeUnit unit) {
         return scheduledExecutorService.scheduleWithFixedDelay(command, initialDelay, delay, unit);
     }

@@ -57,12 +57,14 @@ public class ExecutorDriver implements Executor, Runnable {
         return scheduleWrapper;
     }
 
+    /** 不管上次是否执行完成，都会执行下一次 */
     public FutureProxy scheduleAtFixedRate(Runnable command, long initialDelay, long delay, TimeUnit unit) {
         ScheduleWrapper scheduleWrapper = new ScheduleWrapper(ScheduleType.ScheduleAt, command, initialDelay, delay, unit);
         scheduleWrapper.nextSchedule();
         return scheduleWrapper;
     }
 
+    /** 上一次执行结束，开始计时延迟执行 */
     public FutureProxy scheduleWithFixedDelay(Runnable command, long initialDelay, long delay, TimeUnit unit) {
         ScheduleWrapper scheduleWrapper = new ScheduleWrapper(ScheduleType.ScheduleWith, command, initialDelay, delay, unit);
         scheduleWrapper.nextSchedule();

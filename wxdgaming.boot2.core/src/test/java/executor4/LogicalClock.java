@@ -14,7 +14,7 @@ import java.util.List;
 public class LogicalClock {
 
     private static long offset = 0;
-    private static final List<Runnable> offsetTasks = new ArrayList<>();
+    private static final List<Runnable> offsetTasks = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private LogicalClock() {
     }

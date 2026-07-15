@@ -24,7 +24,7 @@ public class ExecutorDriverTest {
 
     @BeforeEach
     public void startUp() {
-        executorDriverService = new ExecutorDriverService("test", 1);
+        executorDriverService = new ExecutorDriverService("test", 5);
         for (int i = 0; i < 10; i++) {
             executorDriverService.driver("d" + (i + 1));
         }
@@ -195,6 +195,68 @@ public class ExecutorDriverTest {
         log.info("xxx");
         LogicalClock.setOffset(8000);
         scheduler.take().run();
+    }
+
+    @Test
+    public void sd1() {
+        SimpleScheduler scheduler = new SimpleScheduler(executorDriverService);
+        scheduler.schedule(() -> {log.info("延迟任务");}, 10_000, TimeUnit.MILLISECONDS);
+        log.info("xxx");
+        LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(30));
+    }
+
+    @Test
+    public void sd2() {
+        SimpleScheduler scheduler = new SimpleScheduler(executorDriverService);
+        scheduler.schedule(() -> {log.info("延迟任务");}, 10_000, TimeUnit.MILLISECONDS);
+        log.info("xxx");
+        LogicalClock.setOffset(8000);
+        LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(30));
+    }
+
+    @Test
+    public void sd3() {
+        SimpleScheduler scheduler = new SimpleScheduler(executorDriverService);
+        scheduler.scheduleAtFixedRate(() -> {
+            log.info("延迟任务");
+            LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(2));
+        }, 0, 500, TimeUnit.MILLISECONDS);
+        log.info("xxx");
+        LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(30));
+    }
+
+
+    @Test
+    public void sd4() {
+        SimpleScheduler scheduler = new SimpleScheduler(executorDriverService);
+        scheduler.scheduleWithFixedDelay(() -> {
+            log.info("延迟任务");
+            LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(2));
+        }, 0, 1_000, TimeUnit.MILLISECONDS);
+        log.info("xxx");
+        LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(30));
+    }
+
+    @Test
+    public void sd6() {
+        // 创建一个不带默认 Executor 的调度器
+        SimpleScheduler scheduler = new SimpleScheduler();
+        
+        // 创建两个不同的业务 Executor
+        ExecutorDriver d1 = executorDriverService.driver("business-1");
+        ExecutorDriver d2 = executorDriverService.driver("business-2");
+        
+        // 使用同一个调度器，但分发到不同的线程池
+        scheduler.scheduleAtFixedRate(d1, () -> {
+            log.info("{} - 业务1执行", ExecutorFactory.currentExecutorName());
+        }, 0, 1, TimeUnit.SECONDS);
+        
+        scheduler.scheduleAtFixedRate(d2, () -> {
+            log.info("{} - 业务2执行", ExecutorFactory.currentExecutorName());
+        }, 100, 100, TimeUnit.MILLISECONDS);
+        
+        LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(5));
+        scheduler.shutdown();
     }
 
 }

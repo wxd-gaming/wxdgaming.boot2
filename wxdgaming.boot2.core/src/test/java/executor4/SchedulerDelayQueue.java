@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.concurrent.DelayQueue;
 import java.util.concurrent.Delayed;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -16,10 +17,12 @@ import java.util.concurrent.TimeUnit;
 public class SchedulerDelayQueue {
 
     static final SchedulerDelayTask delayedTask = new SchedulerDelayTask(
+            null,
             () -> log.debug("时间快进唤醒任务"),
             TimeUnit.MILLISECONDS,
             0
     );
+
     final DelayQueue<SchedulerDelayTask> queue = new DelayQueue<>();
 
     public SchedulerDelayQueue() {
@@ -30,18 +33,27 @@ public class SchedulerDelayQueue {
         });
     }
 
-    public void put(Runnable runnable, TimeUnit timeUnit, int delay) {
-        SchedulerDelayTask schedulerDelayTask = new SchedulerDelayTask(runnable, timeUnit, delay);
+    public void put(Runnable runnable, TimeUnit timeUnit, long delay) {
+        put(null, runnable, timeUnit, delay);
+    }
+
+    public void put(Executor executor, Runnable runnable, TimeUnit timeUnit, long delay) {
+        SchedulerDelayTask schedulerDelayTask = new SchedulerDelayTask(executor, runnable, timeUnit, delay);
         queue.put(schedulerDelayTask);
     }
 
     public Runnable take() throws InterruptedException {
+        SimpleScheduler.Task task = takeTask();
+        return task.runnable;
+    }
+
+    public SimpleScheduler.Task takeTask() throws InterruptedException {
         SchedulerDelayTask take = queue.take();
         if (take == delayedTask) {
-            take.runnable.run();
-            return take();
+            take.task.runnable.run();
+            return takeTask();
         }
-        return take.runnable;
+        return take.task;
     }
 
     public Runnable poll() {
@@ -50,10 +62,10 @@ public class SchedulerDelayQueue {
             return null;
         }
         if (poll == delayedTask) {
-            poll.runnable.run();
+            poll.task.runnable.run();
             return poll();
         }
-        return poll.runnable;
+        return poll.task.runnable;
     }
 
     public Runnable peek() {
@@ -62,19 +74,23 @@ public class SchedulerDelayQueue {
             return null;
         }
         if (peek == delayedTask) {
-            peek.runnable.run();
+            peek.task.runnable.run();
             return peek();
         }
-        return peek.runnable;
+        return peek.task.runnable;
     }
 
     private static class SchedulerDelayTask implements Delayed {
 
-        private final Runnable runnable;
+        private final SimpleScheduler.Task task;
         private final long triggerTime;
 
         public SchedulerDelayTask(Runnable runnable, TimeUnit timeUnit, long delay) {
-            this.runnable = runnable;
+            this(null, runnable, timeUnit, delay);
+        }
+
+        public SchedulerDelayTask(Executor executor, Runnable runnable, TimeUnit timeUnit, long delay) {
+            this.task = new SimpleScheduler.Task(executor, runnable);
             this.triggerTime = LogicalClock.now() + timeUnit.toMillis(delay);
         }
 
