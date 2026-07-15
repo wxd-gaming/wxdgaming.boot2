@@ -1,6 +1,7 @@
 package executor4;
 
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.checkerframework.common.value.qual.StringVal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ public class ExecutorDriverTest {
 
     @BeforeEach
     public void startUp() {
-        executorDriverService = new ExecutorDriverService("test", 4);
+        executorDriverService = new ExecutorDriverService("test", 1);
         for (int i = 0; i < 10; i++) {
             executorDriverService.driver("d" + (i + 1));
         }
@@ -148,6 +149,52 @@ public class ExecutorDriverTest {
             /*我们需要在地图内执行一个飞行特效*/
             executorDriverService.driver("map").schedule(runnableFuture, 1000, TimeUnit.MILLISECONDS);
         }
+    }
+
+    @Test
+    public void t7() {
+        for (int i = 0; i < 10; i++) {
+            int finalI = i;
+            executorDriverService.execute(() -> {
+                log.info("xx {}", finalI);
+                if (1 == 1) {
+                    throw new RuntimeException("dd");
+                }
+            });
+        }
+
+        LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(30));
+    }
+
+    @Test
+    public void d1() {
+
+        LogicalDelayQueueScheduler scheduler = new LogicalDelayQueueScheduler();
+
+        scheduler.schedule(() -> {
+            log.info("1小时后执行");
+        }, 10000);
+        log.info("xxx");
+        // 快进1小时
+        LogicalClock.setOffset(8000);
+        LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(30));
+    }
+
+    @Test
+    public void d2() throws InterruptedException {
+        SchedulerDelayQueue scheduler = new SchedulerDelayQueue();
+        scheduler.put(() -> {log.info("延迟任务");}, TimeUnit.MILLISECONDS, 10_000);
+        log.info("xxx");
+        scheduler.take().run();
+    }
+
+    @Test
+    public void d3() throws InterruptedException {
+        SchedulerDelayQueue scheduler = new SchedulerDelayQueue();
+        scheduler.put(() -> {log.info("延迟任务");}, TimeUnit.MILLISECONDS, 10_000);
+        log.info("xxx");
+        LogicalClock.setOffset(8000);
+        scheduler.take().run();
     }
 
 }

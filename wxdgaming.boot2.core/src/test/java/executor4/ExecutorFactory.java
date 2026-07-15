@@ -1,5 +1,8 @@
 package executor4;
 
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.exception.ExceptionUtils;
+
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ThreadFactory;
@@ -11,6 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * @author wxd-gaming(無心道, 15388152619)
  * @version 2026-06-04 17:43
  **/
+@Slf4j
 public class ExecutorFactory {
 
     static final ConcurrentHashMap<Thread, Executor> __currentExecutorMap = new ConcurrentHashMap<>();
@@ -47,7 +51,18 @@ public class ExecutorFactory {
 
         @Override
         public Thread newThread(Runnable r) {
-            return new Thread(r, namePrefix + "-" + threadNumber.getAndIncrement());
+            Runnable runnable = new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        r.run();
+                    } catch (Throwable throwable) {
+                        log.error("未处理线程异常", throwable);
+                        throw ExceptionUtils.asRuntimeException(throwable);
+                    }
+                }
+            };
+            return new Thread(runnable, namePrefix + "-" + threadNumber.getAndIncrement());
         }
 
     }
