@@ -22,6 +22,7 @@ import wxdgaming.boot2.starter.batis.ann.DbTable;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
@@ -199,23 +200,24 @@ public abstract class SqlDataHelper extends DataHelper {
     public Map<String, LinkedHashMap<String, JSONObject>> findTableStructMap() {
         LinkedHashMap<String, LinkedHashMap<String, JSONObject>> dbTableStructMap = new LinkedHashMap<>();
         String sql =
-                "SELECT" +
-                "    TABLE_NAME," +
-                "    COLUMN_NAME," +
-                "    ORDINAL_POSITION," +
-                "    COLUMN_DEFAULT," +
-                "    IS_NULLABLE," +
-                "    DATA_TYPE," +
-                "    CHARACTER_MAXIMUM_LENGTH," +
-                "    NUMERIC_PRECISION," +
-                "    NUMERIC_SCALE," +
-                "    COLUMN_TYPE," +
-                "    COLUMN_KEY," +
-                "    EXTRA," +
-                "    COLUMN_COMMENT \n" +
-                "FROM information_schema.`COLUMNS`\n" +
-                "WHERE table_schema= ? \n" +
-                "ORDER BY TABLE_NAME, ORDINAL_POSITION;";
+                """
+                        SELECT
+                        TABLE_NAME,
+                        COLUMN_NAME,
+                        ORDINAL_POSITION,
+                        COLUMN_DEFAULT,
+                        IS_NULLABLE,
+                        DATA_TYPE,
+                        CHARACTER_MAXIMUM_LENGTH,
+                        NUMERIC_PRECISION,
+                        NUMERIC_SCALE,
+                        COLUMN_TYPE,
+                        COLUMN_KEY,
+                        EXTRA,
+                        COLUMN_COMMENT
+                        FROM information_schema.`COLUMNS`
+                        WHERE table_schema= ?
+                        ORDER BY TABLE_NAME, ORDINAL_POSITION;""";
 
         this.query(sql, new Object[]{this.getDbName()}, row -> {
             final String table_name = row.getString("TABLE_NAME");
@@ -366,6 +368,13 @@ public abstract class SqlDataHelper extends DataHelper {
                 if (!consumer.test(sqlQueryResult.row()))
                     return;
             }
+        }
+    }
+
+    public <R> R queryHandler(String sql, Object[] params, ResultSetHandler<R> resultSetHandler) {
+        try (SqlQueryResult sqlQueryResult = this.queryResultSet(sql, params)) {
+            ResultSet resultSet = sqlQueryResult.getResultSet();
+            return resultSetHandler.read(resultSet);
         }
     }
 
