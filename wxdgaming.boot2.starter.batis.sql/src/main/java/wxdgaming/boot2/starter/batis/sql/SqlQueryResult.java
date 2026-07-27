@@ -6,6 +6,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import wxdgaming.boot2.core.Throw;
 import wxdgaming.boot2.core.json.FastJsonUtil;
+import wxdgaming.boot2.starter.batis.Entity;
+import wxdgaming.boot2.starter.batis.TableMapping;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -24,11 +26,13 @@ import java.util.List;
 @Getter
 public class SqlQueryResult implements AutoCloseable {
 
+    private final SqlDataHelper dataHelper;
     private final Connection conn;
     private final PreparedStatement statement;
     private final ResultSet resultSet;
 
     public SqlQueryResult(SqlDataHelper dataHelper, String sql, Object... args) {
+        this.dataHelper = dataHelper;
         try {
             this.conn = dataHelper.connection();
             this.statement = this.conn.prepareStatement(sql);
@@ -115,6 +119,17 @@ public class SqlQueryResult implements AutoCloseable {
             jsonObjectList.add(row());
         }
         return jsonObjectList;
+    }
+
+    public <B extends Entity> List<B> beanList(Class<B> cls) {
+        List<B> list = new ArrayList<>();
+        SqlDDLBuilder sqlDDLBuilder = dataHelper.ddlBuilder();
+        TableMapping tableMapping = dataHelper.tableMapping(cls);
+        while (hasNext()) {
+            B object = sqlDDLBuilder.data2Object(tableMapping, row());
+            list.add(object);
+        }
+        return list;
     }
 
     public JSONObject row() {
