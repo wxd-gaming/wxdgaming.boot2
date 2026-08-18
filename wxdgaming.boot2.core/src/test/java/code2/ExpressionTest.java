@@ -90,14 +90,17 @@ public class ExpressionTest {
 
     @RepeatedTest(10)
     public void t1() throws Exception {
-        Map<String, Number> ctx3 = new HashMap<>();
-        ctx3.put("baseHP", 100.0);
-        ctx3.put("hpRatio", 0.0);
-        ctx3.put("level", 1);
-        ctx3.put("buffMult", 1.0);
-        ctx3.put("dmg", 0.0);
-        ctx3.put("minHP", 0.0);
-        double calculate = expression.calculate(ctx3);
+        double calculate = 0;
+        for (int i = 0; i < 10000; i++) {
+            Map<String, Number> ctx3 = new HashMap<>();
+            ctx3.put("baseHP", 100.0);
+            ctx3.put("hpRatio", 0.0);
+            ctx3.put("level", 1);
+            ctx3.put("buffMult", 1.0);
+            ctx3.put("dmg", 0.0);
+            ctx3.put("minHP", 0.0);
+            calculate = expression.calculate(ctx3);
+        }
         System.out.println(calculate);
     }
 
