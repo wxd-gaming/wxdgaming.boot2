@@ -47,7 +47,8 @@ public class ClassInfo implements Serializable {
      * @return
      * @throws Exception
      */
+    @SuppressWarnings("all")
     public <R> R newInstance() throws Exception {
-        return (R) this.loadClass.newInstance();
+        return (R) this.loadClass.getDeclaredConstructor().newInstance();
     }
 }
