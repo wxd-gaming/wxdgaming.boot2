@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
  * @version 2026-08-20 15:31
  */
 @Slf4j
-public class ExecutorScheduler {
+public class ExecutorScheduler implements IScheduler {
 
     static final Thread THREAD;
     static final DelayQueue<SchedulerTask> delayQueue = new DelayQueue<>();
@@ -31,6 +31,7 @@ public class ExecutorScheduler {
                             SchedulerTask task = delayQueue.take();
                             if (task == zeroTask) continue;
                             if (task.executorScheduler.cancel) continue;
+                            if (task.isCancel()) continue;
                             task.run();
                         } catch (InterruptedException e) {
                             break;
@@ -53,31 +54,35 @@ public class ExecutorScheduler {
         this.executor = executor;
     }
 
-    public void corn(Runnable task, String corn) {
+    @Override public SchedulerCancel corn(Runnable task, String corn) {
         long delay = CronExpressionUtil.nextMillis(corn);
         delay = delay - MyClock.millis();
         CornScheduleTask cornScheduleTask = new CornScheduleTask(this, task, corn, delay, TimeUnit.MILLISECONDS);
         delayQueue.add(cornScheduleTask);
+        return cornScheduleTask;
     }
 
-    public void schedule(Runnable task, long delay, TimeUnit unit) {
+    @Override public SchedulerCancel schedule(Runnable task, long delay, TimeUnit unit) {
         SchedulerTask schedulerTask = new SchedulerTask(this, task, delay, unit);
         delayQueue.add(schedulerTask);
+        return schedulerTask;
     }
 
     /** 固定延迟 period 假设上一次执行没有完成也会触发第二次 */
-    public void scheduleAtFixedRate(Runnable task, long initialDelay, long period, TimeUnit unit) {
+    @Override public SchedulerCancel scheduleAtFixedRate(Runnable task, long initialDelay, long period, TimeUnit unit) {
         ScheduleAtFixedRateTask scheduleAtFixedRateTask = new ScheduleAtFixedRateTask(this, task, initialDelay, period, unit);
         delayQueue.add(scheduleAtFixedRateTask);
+        return scheduleAtFixedRateTask;
     }
 
     /** 在上一次执行和下一次执行之间延迟 delay ，假设 delay=1s 而任务要执行2s，那么第二次执行是在当前任务执行完成后延迟1s，总共就是3s */
-    public void scheduleWithFixedDelay(Runnable task, long initialDelay, long delay, TimeUnit unit) {
+    @Override public SchedulerCancel scheduleWithFixedDelay(Runnable task, long initialDelay, long delay, TimeUnit unit) {
         ScheduleWithFixedDelayRateTask scheduleWithFixedDelayRateTask = new ScheduleWithFixedDelayRateTask(this, task, initialDelay, delay, unit);
         delayQueue.add(scheduleWithFixedDelayRateTask);
+        return scheduleWithFixedDelayRateTask;
     }
 
-    static class SchedulerTask implements Delayed, Runnable {
+    static class SchedulerTask extends SchedulerCancel implements Delayed, Runnable {
 
         final ExecutorScheduler executorScheduler;
         final Runnable task;

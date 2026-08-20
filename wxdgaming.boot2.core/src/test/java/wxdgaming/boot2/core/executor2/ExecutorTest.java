@@ -78,4 +78,19 @@ public class ExecutorTest {
         LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(30));
     }
 
+
+    @Test
+    public void call() {
+
+        ExecutorQueue q1 = new ExecutorQueue("q1", executorDriver);
+        ExecutorQueue q2 = new ExecutorQueue("q2", executorDriver);
+
+        q1.execute(new Task() {
+            @Override public void onTask() throws Exception {
+
+            }
+        });
+
+    }
+
 }
