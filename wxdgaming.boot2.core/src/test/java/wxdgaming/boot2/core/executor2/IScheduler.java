@@ -29,7 +29,25 @@ public interface IScheduler {
      */
     SchedulerCancel schedule(Runnable task, long delay, TimeUnit unit);
 
+    /**
+     * 间隔延迟，就是在你上一次触发执行和下一次触发执行之间的延迟，不管你上一次是否已经完成
+     *
+     * @param task         任务
+     * @param initialDelay 第一次执行延迟
+     * @param period       间隔
+     * @param unit         时间类型
+     * @return 可取消
+     */
     SchedulerCancel scheduleAtFixedRate(Runnable task, long initialDelay, long period, TimeUnit unit);
 
+    /**
+     * 上一次任务执行完成后执行下一次任务，如果上一次任务执行卡住了不会执行第二次
+     *
+     * @param task         任务
+     * @param initialDelay 初始化延迟
+     * @param delay        延迟
+     * @param unit         时间类型
+     * @return 可取消
+     */
     SchedulerCancel scheduleWithFixedDelay(Runnable task, long initialDelay, long delay, TimeUnit unit);
 }
