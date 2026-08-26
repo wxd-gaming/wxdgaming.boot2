@@ -6,7 +6,7 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import wxdgaming.boot2.core.util.RandomUtils;
 
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 
@@ -87,20 +87,46 @@ public class ExecutorTest {
 
     @Test
     public void call() {
-
-        p1.execute(new ReqGiftOfFlowersHandler("张3", "李四", 1));
-        p1.execute(new ReqGiftOfFlowersHandler("张3", "王五", 1));
+        Player 张3 = new Player("张3", p1);
+        Player 李4 = new Player("李4", p2);
+        Player 王5 = new Player("王5", p2);
+        张3.execute(new ReqGiftOfFlowersHandler(张3, 李4, 1));
+        张3.execute(new ReqGiftOfFlowersHandler(张3, 王5, 2));
+        张3.execute(new ReqGiftOfFlowersHandler(张3, 王5, 3));
+        张3.execute(new ReqGiftOfFlowersHandler(张3, 王5, 4));
 
         LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(1));
     }
 
+    public class Player {
+        private String name;
+        private Executor executor;
+
+        public Player(String name, Executor executor) {
+            this.name = name;
+            this.executor = executor;
+        }
+
+        public void execute(Runnable task) {
+            this.executor.execute(task);
+        }
+
+        public DeliverTaskFuture submit(Runnable runnable) {
+            return new DeliverTaskFuture(runnable, executor);
+        }
+
+        @Override public String toString() {
+            return "Player{" + "name='" + name + '\'' + '}';
+        }
+    }
+
     public class ReqGiftOfFlowersHandler implements Runnable {
 
-        private final Object player;
-        private final Object targetPlayer;
+        private final Player player;
+        private final Player targetPlayer;
         private final int count;
 
-        public ReqGiftOfFlowersHandler(Object player, Object targetPlayer, int count) {
+        public ReqGiftOfFlowersHandler(Player player, Player targetPlayer, int count) {
             this.player = player;
             this.targetPlayer = targetPlayer;
             this.count = count;
@@ -108,21 +134,18 @@ public class ExecutorTest {
 
         @Override
         public void run() {
-            log.info("赠送鲜花，先扣除鲜花：{}, {}, {}", player, targetPlayer, ExecutorContext.context().queueName());
-            new DeliverTaskFuture(
-                    () -> {
+            log.info("赠送鲜花，先扣除鲜花：{}, {}, 批次:{}, {}", player, targetPlayer, count, ExecutorContext.context().queueName());
+            targetPlayer
+                    .submit(() -> {
+                        log.info("赠送鲜花：{}, {}, 批次:{}, {}", player, targetPlayer, count, ExecutorContext.context().queueName());
                         if (RandomUtils.randomBoolean()) {
-                            log.info("赠送鲜花：{}, {}, {}", player, targetPlayer, ExecutorContext.context().queueName());
-                        } else {
                             throw new RuntimeException("模拟失败");
                         }
-                    },
-                    p2
-            )
+                    })
                     .thenAccept((o) -> {
-                        log.info("鲜花赠送投递完成：{}, {}, {}", player, targetPlayer, ExecutorContext.context().queueName());
+                        log.info("鲜花赠送投递完成：{}, {}, 批次:{}, {}", player, targetPlayer, count, ExecutorContext.context().queueName());
                     }).exceptionally((throwable) -> {
-                        log.error("投递鲜花失败归还鲜花：{}, {}, {}", player, targetPlayer, ExecutorContext.context().queueName());
+                        log.error("投递鲜花失败归还鲜花：{}, {}, 批次:{}, {}", player, targetPlayer, count, ExecutorContext.context().queueName());
                         return null;
                     });
         }
