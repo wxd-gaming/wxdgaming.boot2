@@ -1,4 +1,4 @@
-package code.cache2;
+package cache;
 
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
@@ -24,11 +24,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  * @version 2026-08-21 10:57
  **/
 @Slf4j
-public class CaffeineWrapperTest {
+public class CaffeineProTest {
 
     @Test
     public void shouldLoadValuesByKey() {
-        CaffeineWrapper<Long, String> caffeineWrapper = CaffeineWrapper.<Long, String>builder()
+        CaffeinePro<Long, String> caffeinePro = CaffeinePro.<Long, String>builder()
                 .loader((k) -> {
                     if (k == 1L) {
                         return String.valueOf(System.nanoTime());
@@ -38,11 +38,11 @@ public class CaffeineWrapperTest {
                 .expireAfterWrite(Duration.ofSeconds(5))
                 .build();
 
-        assertNull(caffeineWrapper.getIfPresent(1L));
+        assertNull(caffeinePro.getIfPresent(1L));
 
-        String value = caffeineWrapper.get(1L);
-        assertEquals(value, caffeineWrapper.getIfPresent(1L));
-        assertNull(caffeineWrapper.get(2L));
+        String value = caffeinePro.get(1L);
+        assertEquals(value, caffeinePro.getIfPresent(1L));
+        assertNull(caffeinePro.get(2L));
     }
 
     @Test
@@ -57,7 +57,7 @@ public class CaffeineWrapperTest {
 
     private void assertConcurrentLoading(int dataSize) throws Exception {
         AtomicInteger loadCounter = new AtomicInteger();
-        CaffeineWrapper<Integer, String> caffeineWrapper = CaffeineWrapper.<Integer, String>builder()
+        CaffeinePro<Integer, String> caffeinePro = CaffeinePro.<Integer, String>builder()
                 .loader(key -> {
                     loadCounter.incrementAndGet();
                     return "value-" + key;
@@ -81,9 +81,9 @@ public class CaffeineWrapperTest {
                 futures.add(executorService.submit(() -> {
                     startLatch.await();
                     for (int key = startInclusive; key < endExclusive; key++) {
-                        String value = caffeineWrapper.get(key);
+                        String value = caffeinePro.get(key);
                         assertEquals("value-" + key, value);
-                        assertEquals(value, caffeineWrapper.getIfPresent(key));
+                        assertEquals(value, caffeinePro.getIfPresent(key));
                     }
                     return null;
                 }));
@@ -100,12 +100,12 @@ public class CaffeineWrapperTest {
         }
 
         assertEquals(dataSize, loadCounter.get());
-        assertEquals(dataSize, caffeineWrapper.asMap().size());
+        assertEquals(dataSize, caffeinePro.asMap().size());
     }
 
     @Test
     public void testNull() {
-        CaffeineWrapper<Integer, String> caffeineWrapper = CaffeineWrapper.<Integer, String>builder()
+        CaffeinePro<Integer, String> caffeinePro = CaffeinePro.<Integer, String>builder()
                 .loader(key -> {
                     log.info("loading....");
                     LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(100));
@@ -118,14 +118,14 @@ public class CaffeineWrapperTest {
                 .notScheduler(true)
                 .build();
 
-        Thread.ofPlatform().start(() -> System.out.println(caffeineWrapper.get(1)));
-        Thread.ofPlatform().start(() -> System.out.println(caffeineWrapper.get(1)));
-        Thread.ofPlatform().start(() -> System.out.println(caffeineWrapper.get(1)));
-        Thread.ofPlatform().start(() -> System.out.println(caffeineWrapper.get(1)));
+        Thread.ofPlatform().start(() -> System.out.println(caffeinePro.get(1)));
+        Thread.ofPlatform().start(() -> System.out.println(caffeinePro.get(1)));
+        Thread.ofPlatform().start(() -> System.out.println(caffeinePro.get(1)));
+        Thread.ofPlatform().start(() -> System.out.println(caffeinePro.get(1)));
         LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(7));
-        Thread.ofPlatform().start(() -> System.out.println(caffeineWrapper.get(1)));
-        Thread.ofPlatform().start(() -> System.out.println(caffeineWrapper.get(1)));
-        Thread.ofPlatform().start(() -> System.out.println(caffeineWrapper.get(1)));
+        Thread.ofPlatform().start(() -> System.out.println(caffeinePro.get(1)));
+        Thread.ofPlatform().start(() -> System.out.println(caffeinePro.get(1)));
+        Thread.ofPlatform().start(() -> System.out.println(caffeinePro.get(1)));
         LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(3));
     }
 

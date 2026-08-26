@@ -42,6 +42,17 @@ public class ExecutorContext {
         this.thread = thread;
     }
 
+    public void execute(Runnable runnable) {
+        executor.execute(runnable);
+    }
+
+    public String queueName() {
+        if (executor instanceof ExecutorQueue queue) {
+            return queue.toString();
+        }
+        return null;
+    }
+
     @Override public String toString() {
         return "ExecutorContext{" + executor + ", " + thread + '}';
     }

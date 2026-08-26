@@ -24,6 +24,8 @@ public class ExecutorQueue implements Executor, Runnable {
     private final ReentrantLock reentrantLock = new ReentrantLock();
     private final ArrayDeque<Runnable> queue = new ArrayDeque<>(128);
     private boolean processing = false;
+    /** 队列获得cpu之后批量执行的数量， */
+    @Setter private int batchSize = 1;
     @Setter private int maxQueueSize = 5000;
     @Setter private int printQueueSize = 500;
 
@@ -73,32 +75,34 @@ public class ExecutorQueue implements Executor, Runnable {
 
     @Override
     public void run() {
-        Runnable task;
-        reentrantLock.lock();
-        try {
-            task = queue.poll();
-        } finally {
-            reentrantLock.unlock();
-        }
-        try {
-            if (task != null) {
-                ExecutorContext.setExecutor(this);
-                task.run();
-            }
-        } catch (Throwable t) {
-            log.error("驱动器 {} 执行任务 {} 异常", name, task, t);
-        } finally {
-            ExecutorContext.clean();
+        for (int i = 0; i < batchSize; i++) {
+            Runnable task;
             reentrantLock.lock();
             try {
-                if (!queue.isEmpty()) {
-                    processing = true;
-                    tryProcess();
-                } else {
-                    processing = false;
-                }
+                task = queue.poll();
             } finally {
                 reentrantLock.unlock();
+            }
+            try {
+                if (task != null) {
+                    ExecutorContext.setExecutor(this);
+                    task.run();
+                }
+            } catch (Throwable t) {
+                log.error("驱动器 {} 执行任务 {} 异常", name, task, t);
+            } finally {
+                ExecutorContext.clean();
+                reentrantLock.lock();
+                try {
+                    if (!queue.isEmpty()) {
+                        processing = true;
+                        tryProcess();
+                    } else {
+                        processing = false;
+                    }
+                } finally {
+                    reentrantLock.unlock();
+                }
             }
         }
     }

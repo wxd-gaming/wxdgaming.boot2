@@ -1,4 +1,4 @@
-package code.cache2;
+package cache;
 
 import com.github.benmanes.caffeine.cache.*;
 import com.github.benmanes.caffeine.cache.stats.CacheStats;
@@ -16,19 +16,19 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
 /**
- * 咖啡因缓存包装
+ * 咖啡因缓存包装, 自带5s的套壳，防止缓存穿透
  *
  * @author wxd-gaming(無心道, 15388152619)
  * @version 2026-08-21 10:01
  */
-public class CaffeineWrapper<K, V> implements Cache<K, V> {
+public class CaffeinePro<K, V> implements Cache<K, V> {
 
     private final Cache<K, Hold> cache;
     private final LoadingCache<K, Hold> loadingCache;
 
     @Builder
     @SuppressWarnings("unchecked")
-    public CaffeineWrapper(Duration expireAfterWrite, Duration expireAfterAccess, Duration expireAfterNull, CacheLoader<K, V> loader, RemovalListener<K, V> removalListener, boolean notScheduler) {
+    public CaffeinePro(Duration expireAfterWrite, Duration expireAfterAccess, Duration expireAfterNull, CacheLoader<K, V> loader, RemovalListener<K, V> removalListener, boolean notScheduler) {
         Caffeine caffeine = Caffeine.newBuilder()
                 .ticker(() -> System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(MyClock.TimeOffset.get()));
         if (expireAfterWrite == null && expireAfterAccess == null)
