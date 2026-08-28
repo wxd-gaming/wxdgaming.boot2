@@ -202,22 +202,23 @@ public class CostBagTest {
     @Test
     public void costMixed() {
         /* 先添加: 强化石 100(2格), 武器 1(1格), 金币 1000 */
+        Reason reason = Reason.of("完成任务：{}", 10000);
         new AddBagByItemCfgAction(player, itemBag, List.of(
                 ItemCfg.builder().cfgId(STRENGTH_STONE).num(80).build(),
                 ItemCfg.builder().cfgId(STRENGTH_STONE).num(80).build(),
                 ItemCfg.builder().cfgId(WEAPON).num(2).build(),
                 ItemCfg.builder().cfgId(GOLD).num(1000).build()
-        ), REASON).exe();
+        ), reason).exe();
         Assertions.assertEquals(160, itemBag.itemCountByCfgId(STRENGTH_STONE));
         Assertions.assertEquals(2, itemBag.itemCountByCfgId(WEAPON));
         Assertions.assertEquals(1000, itemBag.getCurrencyMap().get(GOLD));
-
+        reason = Reason.of("接取任务：{}", 10001);
         /* 混合扣除: 强化石 30 + 武器 1 + 金币 300 */
         CostBagByItemCfgAction action = new CostBagByItemCfgAction(player, itemBag, List.of(
                 ItemCfg.builder().cfgId(STRENGTH_STONE).num(30).build(),
                 ItemCfg.builder().cfgId(WEAPON).num(1).build(),
                 ItemCfg.builder().cfgId(GOLD).num(300).build()
-        ), REASON);
+        ), reason);
         Assertions.assertTrue(action.checkCost(), "数量都足够, 应检查通过");
         action.exe();
         Assertions.assertTrue(action.isSuccess(), "扣除应成功");
