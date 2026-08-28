@@ -22,6 +22,10 @@ public class CostBagByItemAction extends CostBagAction {
     /** 道具唯一uid -> 扣除数量 */
     private final Map<Long, Long> costMap;
 
+    public CostBagByItemAction(Player player, ItemBag itemBag, long uid, long count, Reason reason) {
+        this(player, itemBag, Map.of(uid, count), reason);
+    }
+
     public CostBagByItemAction(Player player, ItemBag itemBag, Map<Long, Long> costMap, Reason reason) {
         super(player, itemBag, reason);
         this.costMap = costMap;

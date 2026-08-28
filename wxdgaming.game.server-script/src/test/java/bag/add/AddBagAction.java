@@ -70,7 +70,7 @@ public abstract class AddBagAction {
         int freeGrid = this.itemBag.freeGrid();
         boolean full = freeGrid < needGrid;
         if (full) {
-            log.error("背包格子不足, 需要新增:{} 个格子, 当前剩余:{}, 原因:{}", needGrid, freeGrid, reason);
+            log.error("背包变更 背包格子不足, 需要新增:{} 个格子, 当前剩余:{}, 原因:{}", needGrid, freeGrid, reason);
         }
         return full;
     }
@@ -142,7 +142,7 @@ public abstract class AddBagAction {
     protected void addItem(Item newItem) {
         QItem qItem = newItem.qItem();
         if (qItem == null) {
-            log.error("道具配置不存在, cfgId:{}", newItem.getCfgId());
+            log.error("背包变更 道具配置不存在, cfgId:{}", newItem.getCfgId());
             this.errorItems.add(newItem);
             return;
         }
@@ -152,7 +152,7 @@ public abstract class AddBagAction {
             long newCount = Math.addExact(oldCount, newItem.getCount());
             this.itemBag.getCurrencyMap().put(newItem.getCfgId(), newCount);
             this.successCurrencies.merge(newItem.getCfgId(), newItem.getCount(), Math::addExact);
-            log.info("货币增加, cfgId:{}, {}+{}={}, 原因:{}", newItem.getCfgId(), oldCount, newItem.getCount(), newCount, reason);
+            log.info("背包变更 货币增加, cfgId:{}, {}+{}={}, 原因:{}", newItem.getCfgId(), oldCount, newItem.getCount(), newCount, reason);
             return;
         }
         int maxCount = qItem.getMaxCount();
@@ -172,13 +172,13 @@ public abstract class AddBagAction {
                 count -= addChange;
                 value.setCount(maxCount);
                 log.info(
-                        "道具叠加, 格子:{}, {} {}+{}={}, 原因:{}",
+                        "背包变更 道具叠加, 格子:{}, {} {}+{}={}, 原因:{}",
                         itemGrid.getGrid(), value.toName(), oldCount, addChange, value.getCount(), reason
                 );
             } else {
                 value.setCount(oldCount + count);
                 log.info(
-                        "道具叠加, 格子:{}, {} {}+{}={}, 原因:{}",
+                        "背包变更 道具叠加, 格子:{}, {} {}+{}={}, 原因:{}",
                         itemGrid.getGrid(), value.toName(), oldCount, count, value.getCount(), reason
                 );
                 count = 0;
@@ -192,10 +192,10 @@ public abstract class AddBagAction {
         if (count > 0) {
             ItemGrid itemGrid = this.itemBag.add(newItem);
             if (itemGrid == null) {
-                log.error("添加道具失败, 背包已满, 道具:{}, 原因:{}", newItem, reason);
+                log.error("背包变更 添加道具失败, 背包已满, 道具:{}, 数量:{}, 原因:{}", newItem.toName(), newItem.getCount(), reason);
                 this.errorItems.add(newItem);
             } else {
-                log.info("道具添加, 新格子:{}, {}, 原因:{}", itemGrid.getGrid(), newItem.toName(), reason);
+                log.info("背包变更 道具添加, 新格子:{}, 道具:{}, 数量:{}, 原因:{}", itemGrid.getGrid(), newItem.toName(), newItem.getCount(), reason);
                 this.successItemGrids.add(itemGrid);
             }
         }

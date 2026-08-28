@@ -37,6 +37,8 @@ public class CostBagTest {
     private static final int STRENGTH_STONE = 100001;
     /** 武器: 不可叠加, maxCount=1 */
     private static final int WEAPON = 10001;
+    /** 金币: 货币, itemType=1 */
+    private static final int GOLD = 3;
 
     /** 测试操作原因 */
     private static final Reason REASON = Reason.of("测试原因");
@@ -149,6 +151,87 @@ public class CostBagTest {
         Assertions.assertEquals(before, itemBag.itemCountByCfgId(WEAPON), "失败时数量不应发生变化");
         Assertions.assertNotNull(itemBag.itemGridById(200), "失败时格子不应被移除");
         log.info("指定格子扣除失败, 数量保持不变:{}", itemBag.itemCountByCfgId(WEAPON));
+    }
+
+    /** 扣除货币: 从 currencyMap 扣减, 不占格子 */
+    @Test
+    public void costCurrency() {
+        new AddBagByItemCfgAction(player, itemBag, List.of(ItemCfg.builder().cfgId(GOLD).num(1000).build()), REASON).exe();
+        Assertions.assertEquals(1000, itemBag.getCurrencyMap().get(GOLD));
+
+        CostBagByItemCfgAction action = new CostBagByItemCfgAction(player, itemBag, List.of(ItemCfg.builder().cfgId(GOLD).num(300).build()), REASON);
+        Assertions.assertTrue(action.checkCost(), "货币数量足够, 应检查通过");
+        action.exe();
+        Assertions.assertTrue(action.isSuccess(), "扣除应成功");
+        Assertions.assertEquals(700, itemBag.getCurrencyMap().get(GOLD));
+        Assertions.assertEquals(300, action.getChangeCurrencies().get(GOLD));
+        Assertions.assertTrue(action.getChangeItemGrids().isEmpty(), "货币扣除不应影响背包格子");
+        log.info("货币扣除完成, 剩余金币:{}", itemBag.getCurrencyMap().get(GOLD));
+    }
+
+    /** 货币不足时 checkCost 拦截, 扣除失败且数量不变 */
+    @Test
+    public void costCurrencyNotEnough() {
+        new AddBagByItemCfgAction(player, itemBag, List.of(ItemCfg.builder().cfgId(GOLD).num(100).build()), REASON).exe();
+
+        CostBagByItemCfgAction action = new CostBagByItemCfgAction(player, itemBag, List.of(ItemCfg.builder().cfgId(GOLD).num(200).build()), REASON);
+        Assertions.assertFalse(action.checkCost(), "货币 100 不足 200, 应检查失败");
+        /* checkCost 失败时业务层应拦截, 不执行扣除 */
+        if (action.checkCost()) {
+            action.exe();
+        }
+        Assertions.assertEquals(100, itemBag.getCurrencyMap().get(GOLD), "checkCost 失败时货币不应发生变化");
+        log.info("货币 checkCost 拦截扣除, 数量保持不变:{}", itemBag.getCurrencyMap().get(GOLD));
+    }
+
+    /** 货币扣到 0 时移除 key */
+    @Test
+    public void costCurrencyToZero() {
+        new AddBagByItemCfgAction(player, itemBag, List.of(ItemCfg.builder().cfgId(GOLD).num(100).build()), REASON).exe();
+
+        CostBagByItemCfgAction action = new CostBagByItemCfgAction(player, itemBag, List.of(ItemCfg.builder().cfgId(GOLD).num(100).build()), REASON);
+        Assertions.assertTrue(action.checkCost());
+        action.exe();
+        Assertions.assertTrue(action.isSuccess(), "扣除应成功");
+        Assertions.assertFalse(itemBag.getCurrencyMap().containsKey(GOLD), "货币扣到 0 应移除 key");
+        Assertions.assertEquals(100, action.getChangeCurrencies().get(GOLD));
+        log.info("货币扣到 0 已移除 key, changeCurrencies:{}", action.getChangeCurrencies());
+    }
+
+    /** 混合扣除: 一次操作同时扣除道具和货币, 各走各的通道 */
+    @Test
+    public void costMixed() {
+        /* 先添加: 强化石 100(2格), 武器 1(1格), 金币 1000 */
+        new AddBagByItemCfgAction(player, itemBag, List.of(
+                ItemCfg.builder().cfgId(STRENGTH_STONE).num(80).build(),
+                ItemCfg.builder().cfgId(STRENGTH_STONE).num(80).build(),
+                ItemCfg.builder().cfgId(WEAPON).num(2).build(),
+                ItemCfg.builder().cfgId(GOLD).num(1000).build()
+        ), REASON).exe();
+        Assertions.assertEquals(160, itemBag.itemCountByCfgId(STRENGTH_STONE));
+        Assertions.assertEquals(2, itemBag.itemCountByCfgId(WEAPON));
+        Assertions.assertEquals(1000, itemBag.getCurrencyMap().get(GOLD));
+
+        /* 混合扣除: 强化石 30 + 武器 1 + 金币 300 */
+        CostBagByItemCfgAction action = new CostBagByItemCfgAction(player, itemBag, List.of(
+                ItemCfg.builder().cfgId(STRENGTH_STONE).num(30).build(),
+                ItemCfg.builder().cfgId(WEAPON).num(1).build(),
+                ItemCfg.builder().cfgId(GOLD).num(300).build()
+        ), REASON);
+        Assertions.assertTrue(action.checkCost(), "数量都足够, 应检查通过");
+        action.exe();
+        Assertions.assertTrue(action.isSuccess(), "扣除应成功");
+        /* 道具: 强化石 100-30=70, 武器 1-1=0 */
+        Assertions.assertEquals(130, itemBag.itemCountByCfgId(STRENGTH_STONE));
+        Assertions.assertEquals(1, itemBag.itemCountByCfgId(WEAPON));
+        /* 货币: 金币 1000-300=700 */
+        Assertions.assertEquals(700, itemBag.getCurrencyMap().get(GOLD));
+        Assertions.assertEquals(300, action.getChangeCurrencies().get(GOLD));
+        log.info(
+                "混合扣除完成, 强化石:{}, 武器:{}, 金币:{}, 货币变化:{}",
+                itemBag.itemCountByCfgId(STRENGTH_STONE), itemBag.itemCountByCfgId(WEAPON),
+                itemBag.getCurrencyMap().get(GOLD), action.getChangeCurrencies()
+        );
     }
 
 }

@@ -3,8 +3,12 @@ package wxdgaming.game.server.bean.bag;
 import lombok.Getter;
 import lombok.Setter;
 import wxdgaming.boot2.core.util.AssertUtil;
+import wxdgaming.boot2.starter.excel.store.DataRepository;
+import wxdgaming.game.cfg.QItemTable;
+import wxdgaming.game.cfg.bean.QItem;
 import wxdgaming.game.server.bean.goods.Item;
 import wxdgaming.game.server.bean.goods.ItemGrid;
+import wxdgaming.game.server.bean.goods.ItemTypeConst;
 
 import java.util.*;
 
@@ -72,8 +76,19 @@ public class ItemBag {
         return itemGridList;
     }
 
-    /** 根据配置id，获取道具 */
+    /**
+     * 根据配置id，获取道具数量
+     * <p>货币道具返回 currencyMap 中的数量，其余道具统计背包格子
+     *
+     * @param cfgId 道具配置id
+     * @return 数量
+     */
     public long itemCountByCfgId(int cfgId) {
+        QItem qItem = DataRepository.getIns().dataTable(QItemTable.class, cfgId);
+        if (qItem != null && qItem.getItemType() == ItemTypeConst.Currency.getType()) {
+            /* 货币：从货币表取数 */
+            return currencyMap.getOrDefault(cfgId, 0L);
+        }
         long itemCount = 0;
         for (int i = 0; i < itemGrids.length; i++) {
             Item item = itemGrids[i];

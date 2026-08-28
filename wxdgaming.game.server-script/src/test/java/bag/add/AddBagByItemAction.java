@@ -19,6 +19,10 @@ public class AddBagByItemAction extends AddBagAction {
 
     private final List<Item> items;
 
+    public AddBagByItemAction(Player player, ItemBag itemBag, Item item, Reason reason) {
+        this(player, itemBag, List.of(item), reason);
+    }
+
     public AddBagByItemAction(Player player, ItemBag itemBag, List<Item> items, Reason reason) {
         super(player, itemBag, reason);
         this.items = items;

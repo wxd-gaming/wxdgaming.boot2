@@ -18,6 +18,10 @@ import java.util.List;
 @Getter
 public class AddBagByItemCfgAction extends AddBagByItemAction {
 
+    public AddBagByItemCfgAction(Player player, ItemBag itemBag, ItemCfg itemCfg, Reason reason) {
+        this(player, itemBag, List.of(itemCfg), reason);
+    }
+
     public AddBagByItemCfgAction(Player player, ItemBag itemBag, List<ItemCfg> itemCfgs, Reason reason) {
         super(player, itemBag, new BagService().newItems(itemCfgs), reason);
     }

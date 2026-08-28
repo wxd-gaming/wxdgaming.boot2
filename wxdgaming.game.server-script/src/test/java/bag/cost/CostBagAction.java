@@ -68,15 +68,11 @@ public abstract class CostBagAction {
      */
     public boolean checkCost(QItem qItem, long count) {
         if (count < 1) return true;
-        long hasCount;
-        if (qItem.getItemType() == ItemTypeConst.Currency.getType()) {
-            hasCount = itemBag.getCurrencyMap().getOrDefault(qItem.getId(), 0L);
-        } else {
-            hasCount = itemBag.itemCountByCfgId(qItem.getId());
-        }
+        /* itemCountByCfgId 内部已兼容货币(currencyMap)与格子道具 */
+        long hasCount = itemBag.itemCountByCfgId(qItem.getId());
         boolean check = hasCount >= count;
         if (!check) {
-            log.error("道具数量不足, cfgId:{}, 拥有:{}, 需要:{}, 原因:{}", qItem.getId(), hasCount, count, reason);
+            log.error("背包变更 道具数量不足, cfgId:{}, 拥有:{}, 需要:{}, 原因:{}", qItem.getId(), hasCount, count, reason);
         }
         return check;
     }
@@ -96,7 +92,7 @@ public abstract class CostBagAction {
         long hasNum = item.getCount();
         boolean check = hasNum >= count;
         if (!check) {
-            log.error("道具数量不足, 格子:{}, {} 拥有:{}, 需要:{}, 原因:{}", itemGrid.getGrid(), item.toName(), hasNum, count, reason);
+            log.error("背包变更 道具数量不足, 格子:{}, {} 拥有:{}, 需要:{}, 原因:{}", itemGrid.getGrid(), item.toName(), hasNum, count, reason);
         }
         return check;
     }
@@ -117,7 +113,7 @@ public abstract class CostBagAction {
         if (qItem.getItemType() == ItemTypeConst.Currency.getType()) {
             long hasNum = itemBag.getCurrencyMap().getOrDefault(qItem.getId(), 0L);
             if (hasNum < count) {
-                log.error("货币数量不足, cfgId:{}, 拥有:{}, 需要:{}, 原因:{}", qItem.getId(), hasNum, count, reason);
+                log.error("背包变更 货币数量不足, cfgId:{}, 拥有:{}, 需要:{}, 原因:{}", qItem.getId(), hasNum, count, reason);
                 return false;
             }
             long newCount = hasNum - count;
@@ -127,7 +123,7 @@ public abstract class CostBagAction {
                 itemBag.getCurrencyMap().put(qItem.getId(), newCount);
             }
             this.changeCurrencies.merge(qItem.getId(), count, Math::addExact);
-            log.info("货币扣除, cfgId:{}, {}-{}={}, 原因:{}", qItem.getId(), hasNum, count, newCount, reason);
+            log.info("背包变更 货币扣除, cfgId:{}, {}-{}={}, 原因:{}", qItem.getId(), hasNum, count, newCount, reason);
             return true;
         }
         List<ItemGrid> itemGridList = itemBag.itemGridListByCfgId(qItem.getId());
@@ -158,20 +154,20 @@ public abstract class CostBagAction {
             long hasNum = item.getCount();
             if (hasNum <= count) {
                 /* 整个格子扣完，从背包移除 */
-                log.info("道具扣除, 格子:{}, {} 从背包移除, 原因:{}", itemGrid.getGrid(), item.toName(), reason);
+                log.info("背包变更 道具扣除, 格子:{}, {} 从背包移除, 原因:{}", itemGrid.getGrid(), item.toName(), reason);
                 itemBag.remove(itemGrid);
                 this.delItemGrids.add(itemGrid);
                 count -= hasNum;
             } else {
                 /* 格子内部分扣除 */
                 item.setCount(hasNum - count);
-                log.info("道具扣除, 格子:{}, {} {}-{}={}, 原因:{}", itemGrid.getGrid(), item.toName(), hasNum, count, item.getCount(), reason);
+                log.info("背包变更 道具扣除, 格子:{}, {} {}-{}={}, 原因:{}", itemGrid.getGrid(), item.toName(), hasNum, count, item.getCount(), reason);
                 this.changeItemGrids.add(itemGrid);
                 count = 0;
             }
         }
         if (count > 0) {
-            log.error("道具数量不足, cfgId:{}, 缺少:{}, 原因:{}", qItem.getId(), count, reason);
+            log.error("背包变更 道具数量不足, cfgId:{}, 缺少:{}, 原因:{}", qItem.getId(), count, reason);
             return false;
         }
         return true;
@@ -189,16 +185,16 @@ public abstract class CostBagAction {
         Item item = itemGrid.getItem();
         long hasNum = item.getCount();
         if (count < 1 || hasNum < count) {
-            log.error("道具数量不足, 格子:{}, {} 拥有:{}, 需要:{}, 原因:{}", itemGrid.getGrid(), item.toName(), hasNum, count, reason);
+            log.error("背包变更 道具数量不足, 格子:{}, {} 拥有:{}, 需要:{}, 原因:{}", itemGrid.getGrid(), item.toName(), hasNum, count, reason);
             return false;
         }
         if (hasNum == count) {
-            log.info("道具扣除, 格子:{}, {} 从背包移除, 原因:{}", itemGrid.getGrid(), item.toName(), reason);
+            log.info("背包变更 道具扣除, 格子:{}, {} 从背包移除, 原因:{}", itemGrid.getGrid(), item.toName(), reason);
             itemBag.remove(itemGrid);
             this.delItemGrids.add(itemGrid);
         } else {
             item.setCount(hasNum - count);
-            log.info("道具扣除, 格子:{}, {} {}-{}={}, 原因:{}", itemGrid.getGrid(), item.toName(), hasNum, count, item.getCount(), reason);
+            log.info("背包变更 道具扣除, 格子:{}, {} {}-{}={}, 原因:{}", itemGrid.getGrid(), item.toName(), hasNum, count, item.getCount(), reason);
             this.changeItemGrids.add(itemGrid);
         }
         return true;

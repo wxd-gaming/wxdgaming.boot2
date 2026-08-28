@@ -10,6 +10,7 @@ import wxdgaming.game.server.bean.bag.ItemBag;
 import wxdgaming.game.server.bean.goods.ItemCfg;
 import wxdgaming.game.server.bean.role.Player;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -23,6 +24,10 @@ import java.util.List;
 public class CostBagByItemCfgAction extends CostBagAction {
 
     private final List<ItemCfg> itemCfgs;
+
+    public CostBagByItemCfgAction(Player player, ItemBag itemBag, ItemCfg itemCfg, Reason reason) {
+        this(player, itemBag, List.of(itemCfg), reason);
+    }
 
     public CostBagByItemCfgAction(Player player, ItemBag itemBag, List<ItemCfg> itemCfgs, Reason reason) {
         super(player, itemBag, reason);

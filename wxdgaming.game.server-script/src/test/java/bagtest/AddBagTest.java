@@ -34,6 +34,10 @@ public class AddBagTest {
     private static final int STRENGTH_STONE = 100001;
     /** 武器: 不可叠加, maxCount=1 */
     private static final int WEAPON = 10001;
+    /** 钻石: 货币, itemType=1 */
+    private static final int DIAMOND = 1;
+    /** 金币: 货币, itemType=1 */
+    private static final int GOLD = 3;
 
     /** 测试操作原因 */
     private static final Reason REASON = Reason.of("测试原因");
@@ -156,6 +160,84 @@ public class AddBagTest {
         Assertions.assertTrue(action.getErrorItems().isEmpty());
         Assertions.assertEquals(1, itemBag.itemCountByCfgId(WEAPON));
         log.info("添加完成, 武器数量:{}", itemBag.itemCountByCfgId(WEAPON));
+    }
+
+    /** 添加货币: 不占格子, 累加到 currencyMap */
+    @Test
+    public void addCurrency() {
+        List<ItemCfg> itemCfgs = List.of(
+                ItemCfg.builder().cfgId(DIAMOND).num(500).build(),
+                ItemCfg.builder().cfgId(GOLD).num(1000).build()
+        );
+        AddBagByItemCfgAction action = new AddBagByItemCfgAction(player, itemBag, itemCfgs, REASON);
+        Assertions.assertFalse(action.checkFull(), "货币不占格子, 应判定格子足够");
+        action.exe();
+        Assertions.assertTrue(action.getErrorItems().isEmpty(), "不应有失败道具");
+        Assertions.assertTrue(action.getSuccessItemGrids().isEmpty(), "货币不应占用背包格子");
+        Assertions.assertEquals(500, itemBag.itemCountByCfgId(DIAMOND));
+        Assertions.assertEquals(1000, itemBag.itemCountByCfgId(GOLD));
+        Assertions.assertEquals(500, action.getSuccessCurrencies().get(DIAMOND));
+        Assertions.assertEquals(1000, action.getSuccessCurrencies().get(GOLD));
+        Assertions.assertEquals(20, itemBag.freeGrid(), "货币不占格子, 空格数量不变");
+        log.info(
+                "货币添加完成, 钻石:{}, 金币:{}, 成功格子:{}",
+                itemBag.itemCountByCfgId(DIAMOND), itemBag.itemCountByCfgId(GOLD), action.getSuccessItemGrids().size()
+        );
+    }
+
+    /** 货币叠加: 多次添加累加到同一货币 */
+    @Test
+    public void addCurrencyStack() {
+        new AddBagByItemCfgAction(player, itemBag, List.of(ItemCfg.builder().cfgId(GOLD).num(300).build()), REASON).exe();
+        new AddBagByItemCfgAction(player, itemBag, List.of(ItemCfg.builder().cfgId(GOLD).num(700).build()), REASON).exe();
+        Assertions.assertEquals(1000, itemBag.itemCountByCfgId(GOLD));
+        Assertions.assertEquals(20, itemBag.freeGrid(), "货币不占格子");
+        log.info("货币叠加结果, 金币:{}", itemBag.itemCountByCfgId(GOLD));
+    }
+
+    /** 背包满时货币照常入账, 不进 errorItems */
+    @Test
+    public void addCurrencyFullBag() {
+        ItemBag smallBag = new ItemBag(2).resetGrid();
+        player.getBagPack().getBagMap().put(BagType.Bag, smallBag);
+        new AddBagByItemCfgAction(player, smallBag, List.of(ItemCfg.builder().cfgId(WEAPON).num(2).build()), REASON).exe();
+
+        AddBagByItemCfgAction action = new AddBagByItemCfgAction(player, smallBag, List.of(ItemCfg.builder().cfgId(GOLD).num(1000).build()), REASON);
+        action.exe();
+        Assertions.assertTrue(action.getErrorItems().isEmpty(), "背包满时货币也应正常入账");
+        Assertions.assertEquals(1000, smallBag.itemCountByCfgId(GOLD));
+        Assertions.assertEquals(0, smallBag.freeGrid());
+        log.info("背包满时货币入账, 金币:{}", smallBag.itemCountByCfgId(GOLD));
+    }
+
+    /** 混合添加: 一次操作同时添加道具和货币, 各走各的通道 */
+    @Test
+    public void addMixed() {
+        List<ItemCfg> itemCfgs = List.of(
+                ItemCfg.builder().cfgId(STRENGTH_STONE).num(100).build(),
+                ItemCfg.builder().cfgId(WEAPON).num(1).build(),
+                ItemCfg.builder().cfgId(DIAMOND).num(500).build(),
+                ItemCfg.builder().cfgId(GOLD).num(1000).build()
+        );
+        AddBagByItemCfgAction action = new AddBagByItemCfgAction(player, itemBag, itemCfgs, REASON);
+        Assertions.assertFalse(action.checkFull(), "格子应足够");
+        action.exe();
+        Assertions.assertTrue(action.getErrorItems().isEmpty(), "不应有失败道具");
+        /* 道具走格子: 强化石 100 拆 2 格(99+1), 武器 1 格, 共 3 格 */
+        Assertions.assertEquals(100, itemBag.itemCountByCfgId(STRENGTH_STONE));
+        Assertions.assertEquals(1, itemBag.itemCountByCfgId(WEAPON));
+        Assertions.assertEquals(3, action.getSuccessItemGrids().size(), "强化石 2 格 + 武器 1 格");
+        /* 货币走 currencyMap */
+        Assertions.assertEquals(500, itemBag.itemCountByCfgId(DIAMOND));
+        Assertions.assertEquals(1000, itemBag.itemCountByCfgId(GOLD));
+        Assertions.assertEquals(500, action.getSuccessCurrencies().get(DIAMOND));
+        Assertions.assertEquals(1000, action.getSuccessCurrencies().get(GOLD));
+        Assertions.assertEquals(17, itemBag.freeGrid(), "20 格 - 3 格 = 17");
+        log.info(
+                "混合添加完成, 强化石:{}, 武器:{}, 钻石:{}, 金币:{}, 空格:{}",
+                itemBag.itemCountByCfgId(STRENGTH_STONE), itemBag.itemCountByCfgId(WEAPON),
+                itemBag.itemCountByCfgId(DIAMOND), itemBag.itemCountByCfgId(GOLD), itemBag.freeGrid()
+        );
     }
 
 }
