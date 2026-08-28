@@ -72,9 +72,11 @@ public class Objects {
     }
 
     /**
-     * @param buf
-     * @return
+     * byte[] 转 对象
+     * @param buf byte[]
+     * @return 对象
      */
+    @SuppressWarnings("unchecked")
     public static <R> R toObject(byte[] buf) {
         if (buf == null || buf.length < 1) {
             return null;
@@ -91,12 +93,12 @@ public class Objects {
     /**
      * 深拷贝 效率,高于Fastjson以及BeanUtils
      *
-     * @param <R>
-     * @param obj
-     * @return
+     * @param <R> 对象类型
+     * @param obj 对象
+     * @return 拷贝后的对象
      */
     public static <R> R deepCopy(Object obj) {
-        return (R) toObject(toBytes(obj));
+        return toObject(toBytes(obj));
     }
 
     public static boolean equals(Object a, Object b) {
