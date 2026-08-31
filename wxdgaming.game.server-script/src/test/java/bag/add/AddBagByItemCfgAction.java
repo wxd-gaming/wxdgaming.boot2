@@ -1,7 +1,7 @@
 package bag.add;
 
-import bag.BagService;
 import bag.Reason;
+import bag.build.ItemBuildAction;
 import lombok.Getter;
 import wxdgaming.game.server.bean.bag.ItemBag;
 import wxdgaming.game.server.bean.goods.ItemCfg;
@@ -23,7 +23,11 @@ public class AddBagByItemCfgAction extends AddBagByItemAction {
     }
 
     public AddBagByItemCfgAction(Player player, ItemBag itemBag, List<ItemCfg> itemCfgs, Reason reason) {
-        super(player, itemBag, new BagService().newItems(itemCfgs), reason);
+        this(player, itemBag, new ItemBuildAction(itemCfgs), reason);
+    }
+
+    public AddBagByItemCfgAction(Player player, ItemBag itemBag, ItemBuildAction itemBuildAction, Reason reason) {
+        super(player, itemBag, itemBuildAction.newItems(), reason);
     }
 
 }
