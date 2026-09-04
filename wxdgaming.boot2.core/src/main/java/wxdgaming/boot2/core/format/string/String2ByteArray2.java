@@ -27,12 +27,8 @@ public class String2ByteArray2 {
                     String[] split = trim.split("[;]");
                     arrays = new byte[split.length][];
                     for (int i = 0; i < split.length; i++) {
-                        String[] split2 = split[i].split("[,，|]");
-                        byte[] vs1 = new byte[split2.length];
-                        for (int i1 = 0; i1 < split2.length; i1++) {
-                            vs1[i1] = Double.valueOf(split2[i1]).byteValue();
-                        }
-                        arrays[i] = vs1;
+                        byte[] bytes = String2ByteArray.parse.apply(split[i]);
+                        arrays[i] = bytes;
                     }
                 }
             } else {

@@ -21,12 +21,8 @@ public class String2LongArray2 {
                     String[] split = trim.split("[;]");
                     arrays = new long[split.length][];
                     for (int i = 0; i < split.length; i++) {
-                        String[] split2 = split[i].split("[,，|]");
-                        long[] vs1 = new long[split2.length];
-                        for (int i1 = 0; i1 < split2.length; i1++) {
-                            vs1[i1] = Double.valueOf(split2[i1]).longValue();
-                        }
-                        arrays[i] = vs1;
+                        long[] longs = String2LongArray.parse.apply(split[i]);
+                        arrays[i] = longs;
                     }
                 }
             } else {

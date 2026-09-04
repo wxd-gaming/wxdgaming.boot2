@@ -21,12 +21,8 @@ public class String2FloatArray2 {
                     String[] split = trim.split("[;]");
                     arrays = new float[split.length][];
                     for (int i = 0; i < split.length; i++) {
-                        String[] split2 = split[i].split("[,，|]");
-                        float[] vs1 = new float[split2.length];
-                        for (int i1 = 0; i1 < split2.length; i1++) {
-                            vs1[i1] = Double.valueOf(split2[i1]).floatValue();
-                        }
-                        arrays[i] = vs1;
+                        float[] floats = String2FloatArray.parse.apply(split[i]);
+                        arrays[i] = floats;
                     }
                 }
             } else {

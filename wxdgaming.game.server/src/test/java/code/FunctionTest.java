@@ -18,10 +18,10 @@ public class FunctionTest {
             if (s.length() > 20) throw new IllegalArgumentException("过长");
             return s;
         };
-
+        /*组合链，先把字符串格式化，再把字符串转为大写，再检查长度*/
         Function<String, String> composed = trim.andThen(upper).andThen(validate);
         System.out.println(composed.apply("   abcd 3 efg   "));
-        System.out.println(composed.apply("   abcd 4 efg   "));
+        System.out.println(composed.apply("   abcd 4 efg4444444454235325243   "));
     }
 
 }

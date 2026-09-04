@@ -18,11 +18,7 @@ public class String2StringArray {
                 if (trim.startsWith("[") && trim.endsWith("]")) {
                     arrays = FastJsonUtil.parse(trim, String[].class);
                 } else {
-                    String[] split = trim.split("[，,|]");
-                    arrays = new String[split.length];
-                    for (int i = 0; i < split.length; i++) {
-                        arrays[i] = split[i];
-                    }
+                    arrays = trim.split("[，,|]");
                 }
             } else {
                 arrays = EMPTY;
