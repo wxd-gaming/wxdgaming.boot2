@@ -2,6 +2,7 @@ package wxdgaming.boot2.core.format.string;
 
 import org.apache.commons.lang3.StringUtils;
 import wxdgaming.boot2.core.Const;
+import wxdgaming.boot2.core.function.FunctionUtil;
 import wxdgaming.boot2.core.json.FastJsonUtil;
 
 import java.util.function.Function;
@@ -21,7 +22,7 @@ public class String2IntArray {
                     String[] split = trim.split("[，,|:]");
                     arrays = new int[split.length];
                     for (int i = 0; i < split.length; i++) {
-                        arrays[i] = Double.valueOf(split[i]).intValue();
+                        arrays[i] = FunctionUtil.parseInt.apply(split[i]);
                     }
                 }
             } else {

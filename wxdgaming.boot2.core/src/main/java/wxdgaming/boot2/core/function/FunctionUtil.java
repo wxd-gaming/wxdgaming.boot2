@@ -2,6 +2,7 @@ package wxdgaming.boot2.core.function;
 
 import com.alibaba.fastjson2.JSONArray;
 
+import java.lang.reflect.Array;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,6 +23,28 @@ public class FunctionUtil {
         RuntimeException runtimeException = new RuntimeException(throwable.getMessage());
         runtimeException.setStackTrace(throwable.getStackTrace());
         return runtimeException;
+    }
+
+    public static Function<String, String> trim = String::trim;
+
+    public static Function<String, String> lowerCase = String::toLowerCase;
+
+    public static Function<String, String> upperCase = String::toUpperCase;
+
+    public static Function<String, Boolean> parseBoolean = Boolean::parseBoolean;
+
+    public static Function<String, Integer> parseInt = s -> Double.valueOf(s).intValue();
+
+    public static Function<String, Long> parseLong = s -> Double.valueOf(s).longValue();
+
+    public static Function<String, Double> parseDouble = Double::valueOf;
+
+    public static <T,R> R[] apply(T[] t, Function<T, R> function) {
+        R[] rs = (R[]) Array.newInstance(function.apply(t[0]).getClass(), t.length);
+        for (int i = 0; i < t.length; i++) {
+            rs[i] = function.apply(t[i]);
+        }
+        return rs;
     }
 
     /** 当参数空 返回 默认值 */
